@@ -19,6 +19,7 @@ If none applies, leave the frame alone. A film with a graphic on every line has 
 - **One message per screen.** Two graphics at once are read as neither.
 - **Text says what the speaker says, when they say it.** Never ahead of them: a viewer who reads the punchline early stops listening. Never a different claim.
 - **Fewer words than the speech.** A graphic is the headline of the sentence, not its transcript. Captions are the transcript.
+- **One text layer at a time.** [evidence] In review of a batch of studio shorts, captions running under a hook title or under a card that already carried the line were sent back as clutter. When a title or a card carries the words, the captions rest. The house spacing that came out of that review, in a 1080 pixel wide frame: at least 64 pixels between a caption and a card, 40 pixels of padding inside a card. Never shrink captions to make room. Take words off the card instead.
 - **A number needs its unit and its subject.** "41%" alone is decoration. "41% of runway" is information.
 - **Show enough to feel like the number.** If the line says twelve tools, three icons do not carry it.
 

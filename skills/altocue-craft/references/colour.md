@@ -71,6 +71,7 @@ Why warm skin against cool surroundings works: skin of every tone sits near oran
 Choosing:
 
 - **Start with `natural`.** A balanced, matched picture is already most of a professional grade.
+- **`natural` is correction, not a finished look.** [evidence] A reviewer read a batch of shorts finished on `natural` as ungraded. When the brand or the brief expects a finished look, ask before delivery whether a grade is wanted, and say which look the film carries.
 - **Match the look to the job.** Product and software: clean, neutral whites, true brand colours. Lifestyle: warm and soft. Brand film: contrast with a colour split. Documentary: natural contrast, quiet greens and blues. Night: cool shadows with warm lights kept warm.
 - **Brand colours beat looks.** If a logo or product colour must be exact, stay with `natural` or `neutral_show`.
 - **One look per film, one strength.** Turn a strong look down with `look_strength`. Most films want less than the full recipe.
