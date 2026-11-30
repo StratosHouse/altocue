@@ -1621,4 +1621,43 @@ def test_music_under_voice_reads_what_the_mix_writes(tmp_path):
 
 
 def test_the_sound_gates_run_in_every_normal_qa():
-    assert {"sibilance", "music_under_voice", "jump_cuts", "soft_picture"} <= set(gates.gate_ids())
+    assert {"sibilance", "music_under_voice", "jump_cuts", "soft_picture", "short_shots", "ends_cold"} <= set(gates.gate_ids())
+
+
+def brief_context(lengths, timeline=None):
+    edl = Edl(fps=30, segments=[Segment(id=f"s{i + 1}", clip="take", start=sum(lengths[:i]), end=sum(lengths[: i + 1])) for i in range(len(lengths))])
+    shots = [gates.Shot(sum(lengths[:i]), sum(lengths[: i + 1])) for i in range(len(lengths))]
+    return SimpleNamespace(edl=edl, shots=shots, timeline=timeline)
+
+
+def test_the_short_shots_gate_names_each_brief_shot_and_passes_a_steady_cut():
+    failed = gates.gate_short_shots(brief_context([2.0, 0.3, 2.0, 0.4]))
+    assert not failed.passed and failed.value == 2 and failed.threshold == 0.5
+    assert "00:02.00 (s2, 0.30 s)" in failed.detail and "(s4, 0.40 s)" in failed.detail and "edl.json" in failed.detail
+    passed = gates.gate_short_shots(brief_context([2.0, 0.5, 2.0]))
+    assert passed.passed and "none of 3 shots" in passed.detail
+
+
+def test_the_short_shots_gate_leaves_a_storyboard_film_and_a_missing_cut_alone():
+    film = gates.gate_short_shots(SimpleNamespace(edl=None, shots=[], timeline={"scenes": [{"id": "a"}]}))
+    assert film.skipped and film.value == gates.NOT_APPLICABLE
+    bare = gates.gate_short_shots(SimpleNamespace(edl=None, shots=[], timeline=None))
+    assert bare.skipped and "edl.json" in bare.detail
+
+
+def spoken_context(words, duration):
+    return SimpleNamespace(spoken=lambda: words, clip=SimpleNamespace(duration=duration))
+
+
+def test_the_ends_cold_gate_wants_a_beat_after_the_last_word():
+    words = [{"text": "done", "start": 5.0, "end": 5.9}]
+    cold = gates.gate_ends_cold(spoken_context(words, 6.0))
+    assert not cold.passed and cold.value == pytest.approx(0.1) and "stops on the word" in cold.detail
+    warm = gates.gate_ends_cold(spoken_context(words, 6.4))
+    assert warm.passed and warm.value == pytest.approx(0.5) and warm.threshold == gates.ENDS_COLD
+
+
+def test_the_ends_cold_gate_skips_a_film_with_no_words_to_end_on():
+    assert gates.gate_ends_cold(spoken_context([], 6.0)).value == gates.NOT_APPLICABLE
+    unknown = gates.gate_ends_cold(spoken_context(None, 6.0))
+    assert unknown.skipped and "transcript" in unknown.detail

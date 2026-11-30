@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .. import broll, claims, ffmpeg, master, mix, mouth, platforms
+from ..cut.review import SHORT_SHOT
 from ..cut.snap import frame_count
 from ..errors import AltocueError
 from ..models import Clip, Edl, GateResult, Word
@@ -74,6 +75,9 @@ COLD_OPEN = 0.4
 JUMPS_SHOWN = 6  # bare jumps or soft shots named in a detail, the rest counted
 JUMP_FIX = "Cover each with an insert (`altocue broll`), or keep what was cut there, then render again. They are listed in work/frame.json"
 SOFT_FIX = "Use a sharper source, a wider aspect, or a smaller punch-in (`[frame] punch_in`), then render again"
+SHORT_FIX = "Keep the filler or pause beside each one, join it to its neighbour, or remove it in edl.json, then render again"
+ENDS_COLD = 0.2  # seconds of air after the last word. A house floor, not yet calibrated on real clips. Recognisers end words early, so this is generous
+ENDS_COLD_FIX = "Keep a beat of room after the last word, or end on the end card, then render again. A film made to loop may end cold on purpose"
 STATIC_OPEN = 0.3  # mean luma change between frames. A frozen start measures near zero. Not yet calibrated on real clips
 BAKED_FPS = 2.0
 BAKED_MATCH = 0.6
@@ -738,6 +742,37 @@ def gate_soft_picture(c: Context) -> GateResult:
     if worst > frame.SOFT:
         detail += f". Needs a human look: past {frame.SOFT:g} in {', '.join(soft[:JUMPS_SHOWN])}, check those shots on a phone at full size"
     return GateResult(id="soft_picture", passed=True, value=round(worst, 2), threshold=frame.TOO_SOFT, detail=detail)
+
+
+def gate_short_shots(c: Context) -> GateResult:
+    """A kept segment under half a second is too brief to read. The cut report warns; this holds the film to it."""
+    if is_film(c) and not c.edl:
+        return not_applicable("short_shots", "A film from a storyboard is timed by its scenes, not by a cut.")
+    if not c.edl:
+        return skipped("short_shots", "No edl.json, so the shots are unknown.", SHORT_SHOT)
+    brief = [(segment, shot) for segment, shot in zip(c.edl.segments, c.shots, strict=False) if shot.end - shot.start < SHORT_SHOT - 1e-6]
+    if not brief:
+        count = len(c.shots)
+        detail = f"none of {count} shot{'' if count == 1 else 's'} runs under {SHORT_SHOT:g} s"
+        return GateResult(id="short_shots", passed=True, value=0, threshold=SHORT_SHOT, detail=detail)
+    shown = "; ".join(f"{stamp(shot.start)} ({segment.id}, {shot.end - shot.start:.2f} s)" for segment, shot in brief[:JUMPS_SHOWN])
+    more = f"; and {len(brief) - JUMPS_SHOWN} more" if len(brief) > JUMPS_SHOWN else ""
+    detail = f"{len(brief)} shot{'' if len(brief) == 1 else 's'} under {SHORT_SHOT:g} s, too brief to read: {shown}{more}. {SHORT_FIX}"
+    return GateResult(id="short_shots", passed=False, value=len(brief), threshold=SHORT_SHOT, detail=detail)
+
+
+def gate_ends_cold(c: Context) -> GateResult:
+    """The film must not stop on the last word. A beat of room after it, or the end card, lets the line land."""
+    spoken = c.spoken()
+    if spoken is None:
+        return skipped("ends_cold", "No transcript, so the last word is unknown.", ENDS_COLD)
+    if not spoken:
+        return not_applicable("ends_cold", "No speech was heard, so there is no last word to leave room after.")
+    air = round(max(c.clip.duration - float(spoken[-1]["end"]), 0.0), 3)
+    detail = f"{air:.2f} s from the end of the last word to the last frame"
+    if air < ENDS_COLD:
+        return GateResult(id="ends_cold", passed=False, value=air, threshold=ENDS_COLD, detail=f"{detail}, so the film stops on the word. {ENDS_COLD_FIX}")
+    return GateResult(id="ends_cold", passed=True, value=air, threshold=ENDS_COLD, detail=detail)
 
 
 def norm(words: list[str]) -> list[str]:
@@ -1669,6 +1704,8 @@ def plan() -> list[tuple[tuple[str, ...], Callable[[Context], GateResult | list[
         (("music_under_voice",), gate_music_under_voice),
         (("jump_cuts",), gate_jump_cuts),
         (("soft_picture",), gate_soft_picture),
+        (("short_shots",), gate_short_shots),
+        (("ends_cold",), gate_ends_cold),
         (("words", "doubled_phrase", "captions_match"), word_gates),
         (("caption_speed",), gate_caption_speed),
         (("brief_coverage",), gate_brief_coverage),

@@ -290,12 +290,12 @@ Every stage reads and writes plain files, so you or your agent can step in anywh
 
 The editor never signs off their own work.
 
-1. **Fact gates in code.** 37 of them. Loudness, true peak, black and frozen frames, duration, sound at every cut, no shot opening or closing inside a word, words heard against words expected, captions, caption reading speed, the lines the brief must say, banned words said or shown, text held long enough to read, safe zones, text and graphics on faces, flashes a second, stray frames at insert edges, S sounds softened into a lisp, music too close under the voice, jump cuts left bare, a picture enlarged until soft, credits owed, and claims and disclosure for a generated person. Any failure is an automatic FIX, with no model call.
+1. **Fact gates in code.** 39 of them. Loudness, true peak, black and frozen frames, duration, sound at every cut, no shot opening or closing inside a word, words heard against words expected, captions, caption reading speed, the lines the brief must say, banned words said or shown, text held long enough to read, safe zones, text and graphics on faces, flashes a second, stray frames at insert edges, S sounds softened into a lisp, music too close under the voice, jump cuts left bare, a picture enlarged until soft, shots too brief to read, a film that stops on its last word, credits owed, and claims and disclosure for a generated person. Any failure is an automatic FIX, with no model call.
 2. **A separate reviewer.** Gemini watches the actual video, or Codex reads the review pack. It gets the film, the brief, the rubric and a note of anything planned on purpose, such as an end card. It never sees the reasons for a cut. With neither turned on, a fresh agent reviews the pack and the report says it is not independent.
 3. **Code decides.** The reviewer only scores. SHIP needs every gate passing, nothing under 3, a weighted score of 3.8 or more and no blocker. Notes without a valid timecode are thrown away, unless they claim a blocker, which forces another look.
 4. **Two rounds, then you.** After 2 rounds of fixes, the open list goes to a human.
 
-The gates caught 34 of 34 planted faults in our canary set, with no false alarms on 16 clean controls. These are generated clips with a synthetic voice and a faked transcriber, so they test the gates, not real footage and not the reviewer.
+The gates caught 36 of 36 planted faults in our canary set, with no false alarms on 16 clean controls. These are generated clips with a synthetic voice and a faked transcriber, so they test the gates, not real footage and not the reviewer.
 
 On our demo take edited with five planted faults only judgement can find, a fresh Claude reviewer reading the pack named all five in the right place. On the clean edit it raised three major notes at those same places, which count as false alarms. One reviewer, one take: a smoke test, not a rate.
 

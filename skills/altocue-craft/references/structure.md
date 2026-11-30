@@ -76,6 +76,7 @@ Pick one shape per film. Mixed shapes read as rambling.
 - **One idea.** A second idea is a second film.
 - **The first frame carries the subject and the first second carries words.** Spoken, on screen, or both.
 - **No runway.** Cut the greeting, the name, the "so today". Start on the claim.
+- **Frame one is the strongest picture in the film.** [evidence] A standing note from a studio reviewer after a batch of shorts: the opening shot is planned in the script, before filming or generating, and it is motion that shows the hook. A plain talking head under a title card and a caption is not an opening, however good the line.
 - **Payoff close to the end,** so there is a reason to stay, with nothing after it but the action.
 - **Make the last moment hand back to the first** when the film may loop: a last line that the first line answers.
 - **Sixty to ninety seconds needs a second act.** At about the midpoint, turn: a complication, a second proof, a shift of place. A single flat run of that length sags.

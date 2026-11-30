@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Two more gates, 39 in all.** `short_shots` fails a kept segment under half a second, the same line the cut report draws, and names each with its time. `ends_cold` fails a film whose last word ends less than 0.2 s before the last frame, so the line has no room to land. Both have a canary.
+- **Four craft rules from real review notes.** Listen for throat clears and coughs at the start of words as well as in gaps, one text layer at a time, frame one as the strongest picture, and `natural` as correction rather than a finished look.
 - **Two picture gates, 37 in all.** `jump_cuts` fails while `work/frame.json` lists a bare jump cut, a join that keeps its size while the face moves, and names each with its time. `soft_picture` fails a shot enlarged more than twice its source pixels, and passes past one and a half with a note to look on a phone.
 - **The film backdrop covers the frame after a sideways link.** A `pan` link shifted the backdrop further than its scale allowed, so the edge of a 16:9 film showed a dark strip until a later scene caught up.
 - **MediaPipe 1.x without its graphics libraries says what to install.** It loads EGL and GLES even on the CPU, and a server image without them broke the gaze check with a bare error.

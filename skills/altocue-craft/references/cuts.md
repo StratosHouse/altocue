@@ -62,6 +62,7 @@ A cut that is true to the feeling and breaks continuity is usually right. A cut 
 - **A filler is sometimes the thought.** "Um" before a hard admission is the feeling. Cut fillers that stall, and keep the ones that are the moment.
 - **Do not build a sentence from parts of two.** The pitch at the join will not match, and the listener hears it even when the words are right.
 - **Check every join by its sound picture.** `altocue qa` re-reads the words, and the review pack's timeline sheets draw the waveform against the cuts. A cut that lands on a tall part of the wave has clipped something.
+- **Listen for noises that are not words, in the gaps and at word starts.** [evidence] In one delivered short, the reviewer heard a throat clear of about a third of a second joined to the front of a line's first word. The join check had read it as the start of the word, because it only looked at the gaps. Compare every gap and the first moments of every word with the take's room tone, for level, voicing and brightness. A cough, sniff, throat clear or bump goes: fill it with room tone from the same take, or tighten to the breath. A fix to the sound alone needs no new picture.
 
 ## Rhythm
 

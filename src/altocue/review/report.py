@@ -22,6 +22,8 @@ GATE_ACTIONS = {
     "music_under_voice": "Raise `[audio] music_under` or choose a calmer track, then render again.",
     "jump_cuts": "Cover each bare jump with an insert (`altocue broll`), or keep what was cut there, then render again.",
     "soft_picture": "Use a sharper source, a wider aspect, or a smaller `[frame] punch_in`, then render again.",
+    "short_shots": "Keep the filler or pause beside each brief shot, or remove it in edl.json, then render again.",
+    "ends_cold": "Keep a beat of room after the last word, or end on the end card, then render again.",
     "loudness": "Re-run `altocue master`.",
     "true_peak": "Re-run `altocue master`, and check the limiter ceiling.",
     "black_frames": "Find the black frames in the render and correct the cut or the layer.",
