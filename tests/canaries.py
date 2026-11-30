@@ -29,6 +29,7 @@ from altocue.project import Project, write_json
 FPS = 30
 WIDTH, HEIGHT = 1080, 1920
 SECONDS = 6.0
+END_AIR = 0.3  # a clean clip leaves a beat after its last word, as a clean edit does
 RATE = 48000
 # A tall project that names no platform is held to the vertical zone, so a clean canary keeps its text inside it.
 ZONE = platforms.PLATFORMS["vertical"].zone
@@ -108,6 +109,8 @@ class Recipe:
     exempt: str = ""
     brief: str = ""
     inserts: list[dict[str, Any]] = field(default_factory=list)
+    end_air: float = END_AIR
+    shots: list[float] | None = None  # seconds each kept segment lasts, in place of three equal thirds
 
 
 @dataclass
@@ -135,8 +138,10 @@ CANARIES = [
     Case("frozen section", "frozen_frames", Recipe(vf=freeze(90, 135))),
     Case("dead air in the middle", "silence", Recipe(gaps=[(2.3, 4.0)])),
     Case("cut opens on silence", "cut_sound", Recipe(gaps=[(2.0, 2.7)])),
+    Case("a shot too brief to read", "short_shots", Recipe(shots=[2.8, 0.3, 2.9])),
+    Case("the film stops on its last word", "ends_cold", Recipe(end_air=0.0)),
     Case("hot master", "true_peak", Recipe(gain_db=11.0), also=("loudness",)),
-    Case("short render", "duration", Recipe(keep_seconds=5.0), also=("silence",)),
+    Case("short render", "duration", Recipe(keep_seconds=5.0), also=("silence", "ends_cold")),
     Case("wrong frame rate", "format", Recipe(rate=25), also=("duration",)),
     Case("no colour tags", "format", Recipe(tags=False)),
     Case("words lost in the render", "words", Recipe(heard=SCRIPT[:12]), also=("doubled_phrase",)),
@@ -391,8 +396,8 @@ class Built:
     heard: list[Word]
 
 
-def timed(words: list[str], seconds: float) -> list[tuple[str, float, float]]:
-    span = seconds / max(1, len(words))
+def timed(words: list[str], seconds: float, air: float = END_AIR) -> list[tuple[str, float, float]]:
+    span = (seconds - air) / max(1, len(words))
     return [(w, round(i * span, 3), round((i + 1) * span, 3)) for i, w in enumerate(words)]
 
 
@@ -421,7 +426,10 @@ def build(case: Case, root: Path) -> Built:
 
     third = recipe.seconds / 3
     labels = recipe.labels or ["", "", ""]
-    edl = Edl(fps=FPS, segments=[Segment(id=f"s{i + 1}", clip="take", start=i * third, end=(i + 1) * third, label=labels[i]) for i in range(3)])
+    lengths = recipe.shots or [third] * 3
+    edges = [sum(lengths[:i]) for i in range(len(lengths) + 1)]
+    labels = labels + [""] * (len(lengths) - len(labels))
+    edl = Edl(fps=FPS, segments=[Segment(id=f"s{i + 1}", clip="take", start=edges[i], end=edges[i + 1], label=labels[i]) for i in range(len(lengths))])
     project.save_edl(edl)
     project.save_clips([Clip(id="take", path=str(source), duration=recipe.seconds, fps=FPS, width=WIDTH, height=HEIGHT)])
     write_json(
@@ -439,8 +447,9 @@ def build(case: Case, root: Path) -> Built:
         (project.root / "rules.json").write_text(json.dumps(recipe.rules))
     if recipe.brief:
         (project.root / "brief.md").write_text(recipe.brief)
-    mapped = [{"text": w, "start": a, "end": b, "segment": f"s{min(2, int(a // third)) + 1}", "kind": "word"} for w, a, b in timed(expected, recipe.seconds)]
-    return Built(case, project, file, expected, mapped, [Word(text=w, start=a, end=b) for w, a, b in timed(heard, recipe.seconds)])
+    spoken = timed(expected, recipe.seconds, recipe.end_air)
+    mapped = [{"text": w, "start": a, "end": b, "segment": f"s{min(2, int(a // third)) + 1}", "kind": "word"} for w, a, b in spoken]
+    return Built(case, project, file, expected, mapped, [Word(text=w, start=a, end=b) for w, a, b in timed(heard, recipe.seconds, recipe.end_air)])
 
 
 @contextmanager
