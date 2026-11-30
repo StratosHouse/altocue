@@ -16,7 +16,7 @@ where = "pypi"
 id = "parakeet-mlx"
 role = "used"
 licence = "Apache-2.0"
-seen = "0.7.0"
+seen = "0.8.0"
 why = "Default speech engine on Apple Silicon"
 
 [[watch]]
@@ -50,7 +50,7 @@ where = "pypi"
 id = "mlx-audio"
 role = "candidate"
 licence = "MIT"
-seen = "0.6.5"
+seen = "0.6.8"
 why = "One Mac package for newer speech, alignment and clean-up models"
 
 [[watch]]
@@ -78,7 +78,7 @@ where = "pypi"
 id = "silero-vad"
 role = "candidate"
 licence = "MIT"
-seen = "6.2.3"
+seen = "6.3"
 why = "A second opinion on where speech is, for music, wind and crowds"
 
 [[watch]]
@@ -105,7 +105,7 @@ name = "opencv-python-headless"
 where = "pypi"
 id = "opencv-python-headless"
 role = "used"
-seen = "5.0.0.93"
+seen = "5.1.0.95"
 why = "Face boxes, frames and measurements"
 
 [[watch]]
