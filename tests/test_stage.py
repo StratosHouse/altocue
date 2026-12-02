@@ -58,7 +58,7 @@ def test_a_word_that_is_not_said_is_refused():
 
 def test_the_lint_refuses_small_type_dashes_misspellings_forbidden_figures_and_long_full_scenes(tmp_path):
     found = stage.read_kit(kit(tmp_path))
-    markup = '<div style="font-size:24px">Stephens says 49% — more</div>'
+    markup = f'<div style="font-size:24px">Stephens says 49% {chr(0x2014)} more</div>'
     problems = stage.lint(found, markup, ".x{font-size:30px}", [("big", 0.0, 12.0, True), ("small", 0.0, 12.0, False)])
     text = "\n".join(problems)
     assert "type under 36 px: 24, 30 px" in text

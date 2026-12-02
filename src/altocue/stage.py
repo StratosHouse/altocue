@@ -30,7 +30,7 @@ SCENES_FILE = "stage.html"
 NAME = "stage"
 CUE = re.compile(r"@\[([A-Za-z0-9_-]+)(\$)?(?::([^\]#+\-]+?))?(?:#(\d+))?([+-][\d.]+)?\]")
 FONT_SIZE = re.compile(r"font-size\s*:\s*([\d.]+)px")
-DASHES = ("—", "–")
+DASHES = (chr(0x2014), chr(0x2013))
 EDGE = 0.002  # the renderer hands a page its time cut to the millisecond, so a scene edge allows 2 ms
 
 
