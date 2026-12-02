@@ -20,7 +20,7 @@ def kit(root: Path, **extra) -> Path:
     raw = {
         "name": "Test stage",
         "canvas": [1080, 1920],
-        "card": {"x": 40, "y": 780, "w": 1000, "h": 1020, "edge": "#B29135", "edge_width": 3},
+        "card": {"x": 40, "y": 780, "w": 1000, "h": 1020, "edge": "#FFFFFF", "edge_width": 3},
         "type": {"min_px": 36},
         "spell": {"Stephens": "Stevens"},
         "forbid": ["49%"],

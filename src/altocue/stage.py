@@ -373,7 +373,7 @@ window.ST.ready();
     motion_file = project.root / "motion.json"
     motion = json.loads(motion_file.read_text()) if motion_file.exists() else {}
     items = [i for i in motion.get("items", []) if not (i.get("type") == "composition" and i.get("file") == f"motion/{NAME}.html")]
-    items.insert(0, {"type": "composition", "file": f"motion/{NAME}.html", "start": 0.0, "end": "film", "tail": stage.tail})
+    items.insert(0, {"type": "composition", "file": f"motion/{NAME}.html", "start": 0.0, "end": "film", "tail": stage.tail, "under_captions": True})
     motion["items"] = items
     motion["sfx"] = {"house": False, "cues": cues} if cues or not motion.get("sfx") else motion["sfx"]
     write_json(motion_file, motion)

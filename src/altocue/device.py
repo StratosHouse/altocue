@@ -41,7 +41,18 @@ def measure(bezel: Path) -> dict[str, Any]:
     rows, cols = np.where(hole)
     top, bottom, left, right = int(rows.min()), int(rows.max()), int(cols.min()), int(cols.max())
     radius = corner_radius(hole, top, left, bottom - top + 1)
-    return {"size": [w, h], "screen": {"x": left, "y": top, "w": right - left + 1, "h": bottom - top + 1, "radius": radius}}
+    return {"size": [w, h], "screen": {"x": left, "y": top, "w": right - left + 1, "h": bottom - top + 1, "radius": radius}, "hole": hole}
+
+
+def screen_mask(hole: Any, grow: int = 6) -> Any:
+    """The screen's own shape, a few pixels wider so it meets the frame's inner rim with no gap. What lies under the
+    screen is cut to it, so nothing shows past the rounded corners where the frame ends."""
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    kernel = np.ones((2 * grow + 1, 2 * grow + 1), np.uint8)
+    return Image.fromarray(cv2.dilate(hole.astype(np.uint8) * 255, kernel))
 
 
 def room(image: Any, size: tuple[int, int], background: str) -> Any:
@@ -90,6 +101,9 @@ def present(
 
     folder.mkdir(parents=True, exist_ok=True)
     found = measure(bezel)
+    mask = screen_mask(found.pop("hole"))
+    mask_png = folder / f"{name}-screen-mask.png"
+    mask.save(mask_png)
     clip = ffmpeg.probe_clip(final)
     film = clip.display_size
     frame_png = folder / f"{name}-frame.png"
@@ -112,6 +126,9 @@ def present(
         poster.alpha_composite(room(Image.open(cover), (screen["w"], screen["h"]), background), (screen["x"], screen["y"]))
         still = Image.open(cover).convert("RGBA").resize((box["w"], box["h"]), Image.LANCZOS)
         poster.alpha_composite(still, (box["x"], box["y"]))
+        cut = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+        cut.paste(poster, (0, 0), mask)
+        poster = cut
         poster.alpha_composite(Image.open(bezel).convert("RGBA"))
         poster.save(folder / f"{name}-poster.png")
         report["poster"] = f"{name}-poster.png"
@@ -122,17 +139,21 @@ def present(
     fx, fy, fw, fh = (round(v * scale) for v in (box["x"], box["y"], box["w"], box["h"]))
     fw, fh = fw // 2 * 2, fh // 2 * 2
     sx, sy, sw, sh = (round(v * scale) for v in (screen["x"], screen["y"], screen["w"], screen["h"]))
+    sw, sh = sw // 2 * 2 + 2, sh // 2 * 2 + 2  # whole chroma pairs, and never short of the screen
     colour = "0x" + background.lstrip("#")
     video = folder / f"{name}-{cw}x{ch}.mp4"
     graph = ";".join(
         [
             f"color=c={colour}:s={cw}x{ch}:r={round(clip.fps) or 30}[bg]",
-            f"[0:v]split=2[fa][fb]",
-            f"[fa]scale={sw}:{sh}:force_original_aspect_ratio=increase,crop={sw}:{sh},gblur=sigma={max(sw / 30, 4):.1f},eq=brightness=-0.18:saturation=0.8,setsar=1[room]",
+            "[0:v]split=2[fa][fb]",
+            f"[fa]scale={sw}:{sh}:force_original_aspect_ratio=increase,crop={sw}:{sh},"
+            f"gblur=sigma={max(sw / 30, 4):.1f},eq=brightness=-0.18:saturation=0.8,setsar=1[room]",
             f"[fb]scale={fw}:{fh}:flags=lanczos,setsar=1[film]",
             f"[1:v]scale={pw}:{ph}:flags=lanczos,format=rgba[bezel]",
-            f"[bg][room]overlay=x={px + sx}:y={py + sy}:shortest=1[roomed]",
-            f"[roomed][film]overlay=x={px + fx}:y={py + fy}:shortest=1[on]",
+            f"[room][film]overlay=x={fx - sx}:y={fy - sy}:shortest=1,format=rgba[scr]",
+            f"[2:v]scale={pw}:{ph},crop={sw}:{sh}:{sx}:{sy},format=gray[smask]",
+            "[scr][smask]alphamerge[scrm]",
+            f"[bg][scrm]overlay=x={px + sx}:y={py + sy}:shortest=1[on]",
             f"[on][bezel]overlay=x={px}:y={py},format=yuv420p[v]",
         ]
     )
@@ -144,6 +165,10 @@ def present(
             "1",
             "-i",
             str(bezel),
+            "-loop",
+            "1",
+            "-i",
+            str(mask_png),
             "-filter_complex",
             graph,
             "-map",
