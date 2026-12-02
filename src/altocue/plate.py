@@ -48,7 +48,10 @@ class Piece:
 
 
 def canvas(project: Project, *, draft: bool) -> Canvas:
-    width, height = project.size
+    """The plate's canvas: the film's size, or the card's when a stage holds the speaker in a card."""
+    from .stage import picture_size  # late: the stage reads the project's settings
+
+    width, height = picture_size(project)
     if draft:
         return Canvas(width // 2 - (width // 2) % 2, height // 2 - (height // 2) % 2, project.fps, 26, "veryfast")
     return Canvas(width, height, project.fps, 16, "medium")

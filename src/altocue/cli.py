@@ -48,6 +48,7 @@ STAGES: dict[str, tuple[str, str]] = {
     "timeline": ("altocue.timeline_view", "See the edit on a timeline in the HyperFrames studio"),
     "recipes": ("altocue.generate.recipes", "Browse and cost generation recipes"),
     "shorts": ("altocue.shorts", "Hand a real edit to Higgsfield Shorts Studio for motion design, then check the result"),
+    "stage": ("altocue.stage", "Lay the speaker in a card on a brand stage kit, and build its scenes"),
     "stageshow": ("altocue.stageshow", "Film a Stageshow product UI stage into a frame-exact insert"),
     "facts": ("altocue.facts", "Measure the finished film"),
     "benchmark": ("altocue.benchmark", "Compare against real videos from a CSV or your own key"),

@@ -116,7 +116,12 @@ def resolve_items(raw: list[dict[str, Any]], words: list[dict[str, Any]], durati
         item = dict(entry)
         formats.check(item)
         length = float(entry.get("duration", fmt.seconds if fmt else DEFAULT_LENGTHS[kind]))
-        if kind in END_HOLD_TYPES:
+        if kind == "composition" and entry.get("end") == "film":  # a stage runs the whole film, its own tail included
+            length = float(entry.get("tail", 0) or 0)
+            item["start"] = resolve_time(entry.get("start", 0), words)
+            item["end"] = duration + length
+            tail = max(tail, length)
+        elif kind in END_HOLD_TYPES:
             item["start"] = duration
             item["end"] = duration + length
             tail = max(tail, length)
