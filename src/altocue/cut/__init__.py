@@ -312,8 +312,25 @@ def validate(project: Project, edl: Edl) -> list[str]:
     return problems
 
 
+def seams(edl: Edl) -> set[tuple[str, float]]:
+    """Joins where the next segment carries straight on in the same clip: a change of picture, such as a crop for a
+    new camera angle, with no cut in the sound. A word may run across one, and it plays once, from the first side."""
+    found = set()
+    for before, after in zip(edl.segments, edl.segments[1:], strict=False):
+        if before.clip == after.clip and abs(before.end - after.start) < 1e-3:
+            found.add((before.clip, round(before.end, 3)))
+    return found
+
+
+def _across_seam(word: Word, segment: Segment, joins: set[tuple[str, float]]) -> bool:
+    head = word.start < segment.start and (segment.clip, round(segment.start, 3)) in joins
+    tail = word.end > segment.end and (segment.clip, round(segment.end, 3)) in joins
+    return head or tail
+
+
 def check_words(clip: Clip, words: list[Word], segments: list[Segment], edl: Edl, tolerance: float) -> list[str]:
     problems: list[str] = []
+    joins = seams(edl)
     envelope = envelope_of(clip)
     cuts = [item for item in edl.removed if item.clip == clip.id and item.decision == "auto"]
     for word in words:
@@ -321,7 +338,7 @@ def check_words(clip: Clip, words: list[Word], segments: list[Segment], edl: Edl
         playing = [s for s in segments if plays(word, s.start, s.end, tolerance=tolerance)]
         cut = covering(word, cuts)
         for segment in segments:
-            if cuts_through(word, segment, envelope, tolerance):
+            if cuts_through(word, segment, envelope, tolerance) and not _across_seam(word, segment, joins):
                 problems.append(f"{segment.id}: cuts through {where}.")
         if cut and playing:
             problems.append(f"{playing[0].id}: plays {where}, which is marked as removed ({cut.kind}).")
@@ -345,11 +362,14 @@ def kept(project: Project, edl: Edl) -> list[tuple[Segment, Word]]:
     played: list[tuple[Segment, Word]] = []
     seen: set[tuple[str, int]] = set()
     words = {clip.id: project.words(clip.id) for clip in project.clips()}
+    joins = seams(edl)
     for segment in edl.segments:
         for index, word in enumerate(words[segment.clip]):
             if not plays(word, segment.start, segment.end, tolerance=tolerance):
                 continue
             if (segment.clip, index) in seen:
+                if (segment.clip, round(segment.start, 3)) in joins and word.start < segment.start:
+                    continue  # it ran across a seam, and played on the first side
                 raise AltocueError(f'"{word.text}" at {segment.clip} {word.start:.2f} s plays twice.', fix="Remove the overlap between segments.")
             seen.add((segment.clip, index))
             played.append((segment, word))
@@ -370,9 +390,17 @@ def segment_ends(edl: Edl) -> dict[str, float]:
     """Where each segment stops in output seconds. These are the cuts nothing on screen may hold across."""
     ends: dict[str, float] = {}
     frame = 0
+    joins, run = seams(edl), []
     for segment in edl.segments:
         frame += frame_count(segment.start, segment.end, edl.fps)
-        ends[segment.id] = frame / edl.fps
+        run.append(segment.id)
+        if (segment.clip, round(segment.end, 3)) in joins:
+            continue  # a seam is a change of picture, not a cut: a caption may hold across it
+        for name in run:
+            ends[name] = frame / edl.fps
+        run = []
+    for name in run:
+        ends[name] = frame / edl.fps
     return ends
 
 

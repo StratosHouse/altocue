@@ -690,10 +690,17 @@ def _report_path(project: Project) -> Path:
     return project.work / "frame.json"
 
 
+def _target(project: Project) -> tuple[int, int]:
+    """The shape the crops are solved for: the film's, or a stage card's."""
+    from .stage import picture_size
+
+    return picture_size(project)
+
+
 def up_to_date(project: Project) -> bool:
     """True when the saved framing was solved for this cut, aspect, these sources and settings, and the same joins under inserts."""
     path = _report_path(project)
-    return path.exists() and json.loads(path.read_text()).get("fingerprint") == _fingerprint(project, project.edl(), project.size)
+    return path.exists() and json.loads(path.read_text()).get("fingerprint") == _fingerprint(project, project.edl(), _target(project))
 
 
 def fits_shape(crop: list[float] | None, target: tuple[int, int]) -> bool:
@@ -747,7 +754,7 @@ def frame_project(project: Project, force: bool = False) -> Edl:
     if not project.setting("frame", "enabled", True):
         return edl
     before = edl.to_dict()
-    target = project.size
+    target = _target(project)
     stamp = _fingerprint(project, edl, target)
     path = _report_path(project)
     untouched = all(s.crop is None and s.zoom_from == 1.0 and s.zoom_to == 1.0 for s in edl.segments)  # a new cut starts blank

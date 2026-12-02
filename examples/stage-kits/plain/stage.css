@@ -1,0 +1,15 @@
+/* A plain stage to copy and make your own: your brand's colours, your font, your logo. 1080 x 1920.
+   Bands: header 228 to 300, stage band 330 to 750, the card 780 to 1800 (Altocue lays the take in it), captions at 1296.
+   Nothing under 36 px: `altocue stage build` refuses smaller type. */
+#st-root{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden;font-family:sans-serif;color:#fff;font-weight:600}
+#st-root *{box-sizing:border-box;margin:0}
+#st-root em{font-style:normal;color:#7CC4FF}
+.sc{position:absolute;inset:0;display:none}
+.sc>*{position:absolute}
+.full{background:#101114}
+.band{left:65px;right:65px;top:330px;height:420px}
+.abs{position:absolute}
+.ctr{left:65px;right:65px;text-align:center}
+.h1{font-size:76px;font-weight:800;line-height:1.06}
+.lbl{font-size:40px;font-weight:700}
+.push{transform-origin:50% 45%}

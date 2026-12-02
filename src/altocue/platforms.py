@@ -146,6 +146,13 @@ def built_in(project: Project) -> bool:
 
 def zone_of(project: Project) -> dict[str, float] | None:
     """The safe zone of the platform this project is cut for. A tall project that names none gets the `vertical` zone."""
+    from .stage import kit_folder, read_kit  # late: a stage kit may draw its own safe zone, measured for its layout
+
+    folder = kit_folder(project)
+    if folder is not None:
+        zone = read_kit(folder).zone
+        if zone:
+            return zone
     name = project.setting("output", "platform")
     if name:
         return find(str(name)).zone

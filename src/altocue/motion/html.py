@@ -295,7 +295,10 @@ def compose(timeline: dict[str, Any], brand: Brand, under: str = "") -> str:
     """
     width, height = timeline["width"], timeline["height"]
     css, geo = base_css(timeline, brand)
-    items_html = "\n".join(item_html(item, brand, 2 + index) for index, item in enumerate(timeline["items"]))
+    made = [(item, item_html(item, brand, 2 + index)) for index, item in enumerate(timeline["items"])]
+    # A brand stage is the floor the captions stand on: its full scenes are opaque, and the words must stay readable over them
+    below = "\n".join(html for item, html in made if item.get("under_captions"))
+    items_html = "\n".join(html for item, html in made if not item.get("under_captions"))
     tokens = root_tokens(timeline, brand, geo)
     style = brand.caption["style"]
     upper = brand.caption.get("uppercase")
@@ -319,7 +322,7 @@ def compose(timeline: dict[str, Any], brand: Brand, under: str = "") -> str:
 <style>{css}{formats.stylesheet(timeline["items"])}</style></head>
 <body>
 <div id="root" data-composition-id="root" data-no-timeline data-start="0" data-duration="{timeline["total"]:.3f}" data-width="{width}" data-height="{height}" style="{tokens}">
-{under + chr(10) if under else ""}{captions}
+{under + chr(10) if under else ""}{below + chr(10) if below else ""}{captions}
 {items_html}
 </div>
 </body></html>

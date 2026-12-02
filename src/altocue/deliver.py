@@ -71,6 +71,10 @@ def add_arguments(name: str, parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--stems", action="store_true", help="Also write voice, music and effects as WAV files, for a finisher")
     parser.add_argument("--textless", action="store_true", help="Also write the cut picture with no captions or graphics, and its voice mastered")
     parser.add_argument("--no-music", action="store_true", help="Also write the film with voice and effects only, for a song from an app's own library")
+    parser.add_argument("--device", metavar="BEZEL.png", help="Also show the film inside a device: a maker's own bezel PNG with a transparent screen")
+    parser.add_argument("--device-cover", metavar="IMAGE", help="The still for the device poster, such as the built cover")
+    parser.add_argument("--device-canvas", default="1080x1350", help="The device video's size, such as 1080x1350")
+    parser.add_argument("--device-name", default="film-device", help="The device files' name, such as reel-iphone")
     parser.add_argument(
         "--override",
         metavar="REASON",
@@ -675,6 +679,15 @@ def run(args: argparse.Namespace) -> int:
         said = "" if dry["had_music"] else " This film had no music, so it matches the film apart from mastering."
         print(f"No music: {FOLDER}/{dry['file']}, voice and effects only, {_spoken_as(dry['loudness'])}.{said}")
 
+    shown = None
+    if getattr(args, "device", None):
+        from . import device
+
+        size = tuple(int(v) for v in str(args.device_canvas).lower().split("x"))
+        cover = Path(args.device_cover) if args.device_cover else None
+        shown = device.present(final, Path(args.device), folder / "device", name=args.device_name, cover=cover, canvas=size)  # type: ignore[arg-type]
+        print(f"Device: {FOLDER}/device holds {args.device_name}-frame.png and .json, {shown['video']['file']}" + (f" and {shown['poster']}." if cover else "."))
+
     made = [make_version(project, platform, folder, seconds, args.loudness, args.renderer) for platform in wanted]
     versions = _earlier_versions(folder, digest, made) + made
     report = {"final_sha256": digest, "signoff": signoff, "subtitles": subs, "chapters": marks, "film": film, "thumbnails": pictures, "versions": versions}
@@ -684,6 +697,8 @@ def run(args: argparse.Namespace) -> int:
         report["textless"] = textless
     if dry:
         report["no_music"] = dry
+    if shown:
+        report["device"] = shown
     write_json(folder / "deliver.json", report)
     print(f"Saved {FOLDER}/deliver.json")
     if signoff["override"]:

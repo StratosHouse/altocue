@@ -1,0 +1,13 @@
+{
+  "name": "Plain stage (example)",
+  "canvas": [1080, 1920],
+  "card": {"x": 40, "y": 780, "w": 1000, "h": 1020, "radius": 44, "edge": "#FFFFFF", "edge_width": 2, "shadow": 0.6},
+  "room": {"blur": 30, "dim": 0.58, "tint": "#101114", "saturation": 0.75},
+  "zone": {"left": 0.06, "right": 0.94, "top": 0.115, "bottom": 0.79},
+  "type": {"min_px": 36, "caption_min_px": 64, "caption_max_words": 4},
+  "max_full_seconds": 10,
+  "tail": 3.0,
+  "files": [],
+  "spell": {},
+  "forbid": []
+}

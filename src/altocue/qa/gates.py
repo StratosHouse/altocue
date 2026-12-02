@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .. import broll, claims, ffmpeg, master, mix, mouth, platforms
+from .. import stage as stages
 from ..cut.review import SHORT_SHOT
 from ..cut.snap import frame_count
 from ..errors import AltocueError
@@ -1032,7 +1033,10 @@ def sightings(c: Context) -> dict[str, Any]:
                 clear = path
                 if c.plate and item["at"] < c.footage_end and not opaque_at(c, item["at"]):
                     clear = grab(c.plate, item["at"], Path(folder) / f"plate_{path.name}") or path
-                found_faces.append({"at": item["at"], "boxes": faces.find(clear), "hits": [placed_box(r, wanted) for r in hits], "layer": item["layer"]})
+                found = faces.find(clear)
+                if clear != path:  # read off the plate: on a stage the plate is the card, so place each face in it
+                    found = [stages.plate_box(c.project, box) for box in found]
+                found_faces.append({"at": item["at"], "boxes": found, "hits": [placed_box(r, wanted) for r in hits], "layer": item["layer"]})
     c._seen = {"boxes": boxes, "read": read, "total": len(picks), "faces": found_faces, "can_see_faces": can_see_faces}
     return c._seen
 
@@ -1190,7 +1194,7 @@ def gate_graphics_clear(c: Context) -> GateResult:
                 if opaque_at(c, at) and float((alpha > GRAPHIC_OPAQUE).mean()) > 0.999:
                     continue
                 height, width = alpha.shape
-                for x, y, w, h in faces.find(under):
+                for x, y, w, h in (stages.plate_box(c.project, box) for box in faces.find(under)):
                     box = alpha[int(y * height) : int((y + h) * height) + 1, int(x * width) : int((x + w) * width) + 1]
                     if box.size and float((box > GRAPHIC_OPAQUE).mean()) > GRAPHIC_FACE_SHARE:
                         covered.append(f"{item['type']} at {stamp(at)}")

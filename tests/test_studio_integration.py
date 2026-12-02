@@ -78,6 +78,7 @@ def test_face_qa_reads_the_visible_picture_for_a_full_replacement(monkeypatch, t
     c._seen = None
     c.clip = SimpleNamespace(duration=10)
     c.plate = Path("plate.mp4")
+    c.project = SimpleNamespace(setting=lambda section, key, default=None: default)  # no stage, so a plate face keeps its box
     monkeypatch.setattr(gates.rules, "on_screen", lambda line: [{"text": "Hello", "start": 0, "end": 4, "layer": "captions"}])
     monkeypatch.setattr(gates.ocr, "reader", lambda: ("test", ""))
     monkeypatch.setattr(gates.faces, "model_path", lambda: tmp_path / "face")
@@ -144,7 +145,7 @@ def test_explicit_empty_note_stays_empty_and_starter_note_is_counted():
 def test_held_caption_cannot_survive_into_the_first_frame_of_the_next_shot():
     from altocue import caption, cut
 
-    edl = SimpleNamespace(fps=60, segments=[SimpleNamespace(id='a', start=0, end=373 / 60)])
+    edl = SimpleNamespace(fps=60, segments=[SimpleNamespace(id='a', clip='take', start=0, end=373 / 60)])
     ends = cut.segment_ends(edl)
     pages = caption.build_pages([{'text':'Slack','start':5.697,'end':6.097,'segment':'a'}],ends=ends)
     assert pages[-1]['end'] <= 373 / 60

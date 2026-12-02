@@ -11,6 +11,7 @@ from typing import Any
 
 from . import brand as brands
 from . import broll, caption, ffmpeg, frame, locks, mix, motion, overlays, plate, platforms, track, transitions
+from . import stage as stages
 from . import timeline as timelines
 from .cli import RENDERER_HELP
 from .cut.snap import frame_count
@@ -114,6 +115,15 @@ def compose_args(project: Project, picture: Path, audio: Path, layer: motion.Lay
     base = "base"
     graph.append(f"[0:v]tpad=stop_mode=clone:stop_duration={tail:.3f}[{base}]" if tail else f"[0:v]null[{base}]")
     next_input = 2
+    kit = stages.load(project)
+    if kit:  # the plate is the card: lay it on the stage, over its own room softened, at the film's size
+        width, height = project.size
+        draft = c.crf > 20
+        c = plate.Canvas(width // 2 - (width // 2) % 2 if draft else width, height // 2 - (height // 2) % 2 if draft else height, c.fps, c.crf, c.preset)
+        extra, lines, base = stages.graph(kit, base, (c.width, c.height), c.fps, next_input, project.work / "stage")
+        inputs += extra
+        graph += lines
+        next_input += sum(item == "-i" for item in extra)
     extra, lines, base = track.graph(timeline.get("tracked", []), base, c, next_input)  # on the speaker's picture, under inserts
     inputs += extra
     graph += lines
