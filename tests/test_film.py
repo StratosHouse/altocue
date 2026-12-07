@@ -1016,7 +1016,8 @@ def test_a_one_take_seam_held_in_black_passes(tmp_path):
 
 
 def test_canary_a_one_take_seam_held_for_three_frames_fails(tmp_path):
-    clip = clip_with(tmp_path / "short.mp4", segments(("red", 1.25), ("black", 0.2), ("blue", 1.25)), seconds=2.7)
+    # Whole frames per colour. With 1.25 s, 37.5 frames, this encode hung under ffmpeg 9.1 on macOS
+    clip = clip_with(tmp_path / "short.mp4", segments(("red", 1.2), ("black", 0.2), ("blue", 1.3)), seconds=2.7)
     found = gate(film_qa.gate_rows(clip, one_take_line()), "loop_seam")
     assert not found["passed"] and "needs 10 each side" in found["detail"]
 
