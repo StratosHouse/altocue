@@ -324,8 +324,8 @@ def beeping_clip(path: Path, seconds: float, beeps: list[float], *, gop: int = 3
         samples[first : first + 3200] = 0.4 * np.sin(2 * np.pi * 440 * np.arange(len(samples[first : first + 3200])) / 16000)
     wav = ffmpeg.write_wav(path.with_suffix(".wav"), samples, 16000)
     args = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=size=640x360:rate={rate}:duration={seconds}", "-i", str(wav)]
-    args += ["-c:v", "libx264", "-g", str(gop), "-keyint_min", str(gop), "-bf", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", "-t", str(seconds), str(path)]
-    subprocess.run(args, check=True)
+    args += ["-c:v", "libx264", "-g", str(gop), "-keyint_min", str(gop), "-bf", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", "-t", str(seconds), str(path)]
+    subprocess.run(args, check=True, timeout=300)  # hung on macOS under ffmpeg 9.1. AAC at 16 kHz is the suspect, and a hang now fails in minutes
     return path
 
 
