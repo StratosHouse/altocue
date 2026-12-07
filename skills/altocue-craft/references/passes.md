@@ -59,6 +59,7 @@ Evidence: every sheet from `altocue watch`, read without the words.
 - **Could someone follow the film with no sound?** Not every word, but what it is, how it develops and what to do next. This is a design check for clarity and for people who cannot hear it, not a claim about how people watch.
 - **Does the picture change when the idea changes?** Find the longest stretch where nothing on screen changes and ask whether the content there earns the stillness. `altocue facts` reports `longest_static_s` with its start and end.
 - **Does anything change with no idea behind it?** A zoom, a transition or a graphic with no reason is a twitch. Remove it.
+- **Every layer comes from its sharpest source.** [evidence] A December export standard from a studio after a soft delivery: each layer (the take, a cutout, a logo, a generated picture) is placed from its sharpest native file and scaled down, never enlarged. An upscaled cutout reads soft beside a sharp face, and on a phone the eye goes straight to it. `soft_picture` measures the main shot only, so look at each layer at full size.
 - **Skin, exposure and framing hold from shot to shot.** A face that changes colour between two cuts of the same take is a grading fault.
 - **Headroom and eye height hold across punch-ins.**
 

@@ -678,8 +678,8 @@ def test_memory_that_cannot_be_read_does_not_stop_the_job(monkeypatch, capsys):
 
 def test_nothing_loads_when_the_guard_refuses(tmp_path, monkeypatch):
     clip = tmp_path / "take.mp4"
-    args = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=64x64:rate=10:duration=1", "-f", "lavfi", "-i", "sine=duration=1"]
-    subprocess.run([*args, "-shortest", str(clip)], check=True)
+    args = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=64x64:rate=10:duration=1", "-f", "lavfi", "-i", "sine=duration=1"]
+    subprocess.run([*args, "-t", "1", str(clip)], check=True)
     assert main(["new", str(tmp_path / "video"), "--input", str(clip)]) == 0
     project = Project.open(tmp_path / "video")
     room(monkeypatch, memory=1.0)

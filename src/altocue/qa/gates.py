@@ -78,6 +78,15 @@ SOFT_FIX = "Use a sharper source, a wider aspect, or a smaller punch-in (`[frame
 SHORT_FIX = "Keep the filler or pause beside each one, join it to its neighbour, or remove it in edl.json, then render again"
 ENDS_COLD = 0.2  # seconds of air after the last word. A house floor, not yet calibrated on real clips. Recognisers end words early, so this is generous
 ENDS_COLD_FIX = "Keep a beat of room after the last word, or end on the end card, then render again. A film made to loop may end cold on purpose"
+STRAY_CLEAR = 0.08  # seconds kept clear either side of a heard word, where its own sound may run. House choice, not yet calibrated
+STRAY_LEAST = 0.06  # seconds of speech-level sound before it counts. A click shorter than three envelope frames is not read
+STRAY_JOIN = 0.06  # quiet this short between a sound and a word joins them
+STRAY_HEAD = 0.30  # joined before a word, this much is still the word: recognisers start words late (snap.HEAD_MAX)
+STRAY_TAIL = 0.45  # joined after a word, this much is still the word: recognisers end words early (snap.TAIL_MAX)
+STRAY_FIX = (
+    "Listen at each time. A cough, sniff, throat clear or bump: split the shot around it in edl.json, or move the edge past it, "
+    "then render again. A word the transcript missed: fix the transcript"
+)
 STATIC_OPEN = 0.3  # mean luma change between frames. A frozen start measures near zero. Not yet calibrated on real clips
 BAKED_FPS = 2.0
 BAKED_MATCH = 0.6
@@ -773,6 +782,82 @@ def gate_ends_cold(c: Context) -> GateResult:
     if air < ENDS_COLD:
         return GateResult(id="ends_cold", passed=False, value=air, threshold=ENDS_COLD, detail=f"{detail}, so the film stops on the word. {ENDS_COLD_FIX}")
     return GateResult(id="ends_cold", passed=True, value=air, threshold=ENDS_COLD, detail=detail)
+
+
+def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    edges = np.flatnonzero(np.diff(np.r_[0, mask.astype(np.int8), 0]))
+    return [(int(a), int(b)) for a, b in zip(edges[::2], edges[1::2], strict=True)]
+
+
+def stray_runs(speech: np.ndarray, hop: float, words: list[Word], start: float, end: float) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    """Speech-level sound inside `start` to `end` that no heard word accounts for, as (strays, joined) in source seconds.
+
+    A stray stands apart from every word, with quiet between. A joined one runs into a word further than a
+    recogniser's late start or early end explains, so it may be a throat clear on the front of a word, or the word itself.
+    """
+    first, last = max(int(round(start / hop)), 0), min(int(round(end / hop)), len(speech))
+    if last - first <= 0:
+        return [], []
+    near = np.zeros(last - first, dtype=bool)
+    clear = round(STRAY_CLEAR / hop)
+    for word in words:
+        a, b = int(round(word.start / hop)) - clear - first, int(round(word.end / hop)) + clear - first
+        if b > 0 and a < len(near):
+            near[max(a, 0) : max(b, 0)] = True
+    sound = speech[first:last].astype(bool)
+    strays, joined = [], []
+    reach = round(STRAY_JOIN / hop)
+    for a, b in _runs(sound & ~near):
+        if (b - a) * hop < STRAY_LEAST - 1e-9:
+            continue
+        before = a > 0 and near[a - 1] and sound[max(a - 1 - reach, 0) : a].any()
+        after = b < len(near) and near[b] and sound[b : b + 1 + reach].any()
+        span = ((first + a) * hop, (first + b) * hop)
+        if not before and not after:
+            strays.append(span)
+        elif (b - a) * hop + STRAY_CLEAR > (STRAY_HEAD if after and not before else STRAY_TAIL) + 1e-9:
+            joined.append(span)
+    return strays, joined
+
+
+def gate_stray_sounds(c: Context) -> GateResult:
+    """A cough, sniff or bump in a kept pause is heard in the film. Read from the take, where the words have their times."""
+    if is_film(c) and not c.edl:
+        return not_applicable("stray_sounds", "A film from a storyboard has no takes to read between its words.")
+    if not c.edl:
+        return skipped("stray_sounds", "No edl.json, so the kept pauses are unknown.")
+    try:
+        from altocue.cut import envelope_of
+        from altocue.cut.snap import HOP
+    except ImportError:
+        return skipped("stray_sounds", "The speech tools are not installed, so the takes cannot be read against their words.")
+    clips = {clip.id: clip for clip in c.project.clips() if clip.has_audio and Path(clip.path).exists()}
+    words: dict[str, list[Word]] = {}
+    for name in clips:
+        try:
+            words[name] = c.project.words(name)
+        except AltocueError:
+            continue
+    if not any(segment.clip in words for segment in c.edl.segments):
+        return not_applicable("stray_sounds", "No take with sound and a transcript is on disk, so there is nothing between the words to read.")
+    strays, joined, read = [], [], 0
+    for segment, shot in zip(c.edl.segments, c.shots, strict=False):
+        clip = clips.get(segment.clip)
+        envelope = envelope_of(clip) if clip and segment.clip in words else None
+        if envelope is None or not envelope.reliable or shot.marked(SILENT_LABELS):
+            continue
+        read += 1
+        found, near = stray_runs(envelope.speech, HOP, words[segment.clip], segment.start, segment.end)
+        strays += [f"{stamp(shot.start + a - segment.start)} ({segment.id}, {b - a:.2f} s)" for a, b in found]
+        joined += [f"{stamp(shot.start + a - segment.start)} ({segment.id}, {b - a:.2f} s)" for a, b in near]
+    if not read:
+        return not_applicable("stray_sounds", "The take's sound is steady noise or wall-to-wall, so a stray sound cannot be told from the room.")
+    listen = f". Needs a human listen: sound joined to a word at {', '.join(joined[:JUMPS_SHOWN])}" if joined else ""
+    if strays:
+        more = f" and {len(strays) - JUMPS_SHOWN} more" if len(strays) > JUMPS_SHOWN else ""
+        detail = f"sound with no word at {', '.join(strays[:JUMPS_SHOWN])}{more}{listen}. {STRAY_FIX}"
+        return GateResult(id="stray_sounds", passed=False, value=len(strays), threshold=0, detail=detail)
+    return GateResult(id="stray_sounds", passed=True, value=0, threshold=0, detail=f"{read} shots read, no sound between the words{listen}")
 
 
 def norm(words: list[str]) -> list[str]:
@@ -1706,6 +1791,7 @@ def plan() -> list[tuple[tuple[str, ...], Callable[[Context], GateResult | list[
         (("soft_picture",), gate_soft_picture),
         (("short_shots",), gate_short_shots),
         (("ends_cold",), gate_ends_cold),
+        (("stray_sounds",), gate_stray_sounds),
         (("words", "doubled_phrase", "captions_match"), word_gates),
         (("caption_speed",), gate_caption_speed),
         (("brief_coverage",), gate_brief_coverage),
