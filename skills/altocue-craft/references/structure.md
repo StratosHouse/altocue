@@ -37,6 +37,7 @@ Anything that is none of these is a candidate to cut.
 - **Open a question before you close the last one.** Curiosity is an unanswered question the viewer cares about. Answer one, and a film with nothing else open is over, whatever its length.
 - **Plant, then pay.** A detail set up early and used later makes a film feel written. A payoff with no setup feels random. A setup with no payoff feels like a broken promise, so if the payoff was cut, cut the setup.
 - **Raise the stake as you go.** Order points so each matters more than the last. In a list, open with the second strongest, bury the weakest in the middle and end on the best.
+- **One concrete example beats a list.** [evidence] A December review of a short that lost viewers in its middle: the section listed several of the speaker's own decisions in a row, and the note was to tell one of them in full instead. A single case with its stakes and its outcome holds attention. A list of cases asks the viewer to do the work of caring about each.
 - **Give them a rest.** Attention needs variation. After a dense passage, a lighter beat: a joke, a pause, a picture with no words. Constant intensity reads as none.
 - **Change something when the content turns.** A new section earns a new size, a new place, a graphic or a shift in the music. The change tells the viewer that a new part has started. A change with no turn behind it is a twitch.
 

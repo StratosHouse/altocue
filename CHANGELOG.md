@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A gate for sounds that are not words, 40 in all.** `stray_sounds` reads each take under its kept shots against the take's own words, and fails a speech-level sound that stands apart from every word in a kept pause: a cough, a sniff, a bump, or a word the transcript missed. It names each with its time. Sound that runs into a word further than a recogniser's late start or early end explains is listed for a person to hear, and does not fail. The margins are house choices, not yet calibrated on real takes. It has a canary and a clean control.
+- **Three craft rules from real review notes.** Let every word finish and leave it about a tenth of a second at a cut, tell one concrete example in full instead of a list, and place every layer from its sharpest source, scaled down and never up.
 - **Two more gates, 39 in all.** `short_shots` fails a kept segment under half a second, the same line the cut report draws, and names each with its time. `ends_cold` fails a film whose last word ends less than 0.2 s before the last frame, so the line has no room to land. Both have a canary.
 - **Four craft rules from real review notes.** Listen for throat clears and coughs at the start of words as well as in gaps, one text layer at a time, frame one as the strongest picture, and `natural` as correction rather than a finished look.
 - **Two picture gates, 37 in all.** `jump_cuts` fails while `work/frame.json` lists a bare jump cut, a join that keeps its size while the face moves, and names each with its time. `soft_picture` fails a shot enlarged more than twice its source pixels, and passes past one and a half with a note to look on a phone.
