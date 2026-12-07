@@ -923,6 +923,7 @@ def clip_with(path: Path, source: str, seconds: float = 3.0) -> Path:
     subprocess.run(
         [
             "ffmpeg",
+            "-nostdin",
             "-v",
             "error",
             "-y",
@@ -940,7 +941,8 @@ def clip_with(path: Path, source: str, seconds: float = 3.0) -> Path:
             "yuv420p",
             "-c:a",
             "aac",
-            "-shortest",
+            "-t",
+            str(seconds),
             str(path),
         ],
         check=True,
@@ -1387,6 +1389,7 @@ def reference(tmp_path) -> Path:
         subprocess.run(
             [
                 "ffmpeg",
+                "-nostdin",
                 "-v",
                 "error",
                 "-y",
@@ -1404,7 +1407,8 @@ def reference(tmp_path) -> Path:
                 "yuv420p",
                 "-c:a",
                 "aac",
-                "-shortest",
+                "-t",
+                "1",
                 str(parts[-1]),
             ],
             check=True,

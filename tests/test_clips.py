@@ -323,8 +323,8 @@ def beeping_clip(path: Path, seconds: float, beeps: list[float], *, gop: int = 3
         first = int(at * 16000)
         samples[first : first + 3200] = 0.4 * np.sin(2 * np.pi * 440 * np.arange(len(samples[first : first + 3200])) / 16000)
     wav = ffmpeg.write_wav(path.with_suffix(".wav"), samples, 16000)
-    args = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=size=640x360:rate={rate}:duration={seconds}", "-i", str(wav)]
-    args += ["-c:v", "libx264", "-g", str(gop), "-keyint_min", str(gop), "-bf", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(path)]
+    args = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=size=640x360:rate={rate}:duration={seconds}", "-i", str(wav)]
+    args += ["-c:v", "libx264", "-g", str(gop), "-keyint_min", str(gop), "-bf", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", "-t", str(seconds), str(path)]
     subprocess.run(args, check=True)
     return path
 

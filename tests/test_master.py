@@ -29,7 +29,7 @@ def speech(seconds: float = 8.0, level: float = 0.08, seed: int = 1) -> np.ndarr
 def video(wav: Path, path: Path) -> Path:
     seconds = ffmpeg.probe_json(wav)["format"]["duration"]
     args = ["-f", "lavfi", "-i", f"testsrc2=size=128x72:rate=30:duration={seconds}", "-i", str(wav)]
-    ffmpeg.run([*args, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", str(path)])
+    ffmpeg.run([*args, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-t", str(seconds), str(path)])
     return path
 
 
@@ -266,7 +266,7 @@ def test_cli_without_a_render_says_what_to_run(tmp_path, capsys):
 def test_a_film_with_no_sound_at_all_passes_through(tmp_path):
     source = tmp_path / "quiet.mp4"
     args = ["-f", "lavfi", "-i", "testsrc2=size=128x72:rate=30:duration=2", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=2"]
-    ffmpeg.run([*args, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(source)])
+    ffmpeg.run([*args, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-t", "2", str(source)])
     with pytest.raises(AltocueError):
         master.master_file(source, tmp_path / "out.mp4")
     assert master.master_file(source, tmp_path / "out.mp4", silent_film=True)["mode"] == "silent"
@@ -275,7 +275,7 @@ def test_a_film_with_no_sound_at_all_passes_through(tmp_path):
 
 def silent_take(path: Path) -> Path:
     args = ["-f", "lavfi", "-i", "testsrc2=size=128x72:rate=30:duration=2", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=2"]
-    ffmpeg.run([*args, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(path)])
+    ffmpeg.run([*args, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-t", "2", str(path)])
     return path
 
 
