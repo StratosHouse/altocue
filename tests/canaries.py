@@ -111,6 +111,8 @@ class Recipe:
     inserts: list[dict[str, Any]] = field(default_factory=list)
     end_air: float = END_AIR
     shots: list[float] | None = None  # seconds each kept segment lasts, in place of three equal thirds
+    pause: tuple[float, float] | None = None  # a kept pause: the voice stops and no word is timed inside it
+    burst: tuple[float, float] | None = None  # a cough-like noise at speech level, planted in the pause
 
 
 @dataclass
@@ -140,6 +142,7 @@ CANARIES = [
     Case("cut opens on silence", "cut_sound", Recipe(gaps=[(2.0, 2.7)])),
     Case("a shot too brief to read", "short_shots", Recipe(shots=[2.8, 0.3, 2.9])),
     Case("the film stops on its last word", "ends_cold", Recipe(end_air=0.0)),
+    Case("a cough in a kept pause", "stray_sounds", Recipe(pause=(2.6, 3.4), burst=(2.85, 3.1))),
     Case("hot master", "true_peak", Recipe(gain_db=11.0), also=("loudness",)),
     Case("short render", "duration", Recipe(keep_seconds=5.0), also=("silence", "ends_cold")),
     Case("wrong frame rate", "format", Recipe(rate=25), also=("duration",)),
@@ -216,6 +219,7 @@ CONTROLS = [
     Case("clean control", "", Recipe(plate=True)),
     Case("clean, dark end card", "", Recipe(tail=1.5)),
     Case("clean, planned silent b-roll", "", Recipe(gaps=[(2.0, 4.0)], labels=["", "broll", ""])),
+    Case("clean, a kept pause", "", Recipe(pause=(2.6, 3.4))),
     Case("clean, planned hold", "", Recipe(vf=freeze(62, 118), labels=["", "hold", ""])),
     Case("clean, credited music", "", Recipe(assets=[OWED], credits_txt=True)),
     Case(
@@ -303,6 +307,13 @@ def write_audio(path: Path, recipe: Recipe, seconds: float) -> None:
         signal[int(start * RATE) : int(end * RATE)] *= 10 ** (db / 20)
     for start, end in recipe.gaps:
         signal[int(start * RATE) : int(end * RATE)] = 0
+    if recipe.pause:
+        level = float(np.sqrt(np.mean(signal**2)))
+        signal[int(recipe.pause[0] * RATE) : int(recipe.pause[1] * RATE)] = 0
+        if recipe.burst:
+            a, b = int(recipe.burst[0] * RATE), int(recipe.burst[1] * RATE)
+            noise = np.random.default_rng(7).standard_normal(b - a).astype(np.float32)
+            signal[a:b] = np.clip(noise, -2.0, 2.0) * np.hanning(b - a).astype(np.float32) * level
     if recipe.gain_db > 0:
         pcm = (signal * 32767).clip(-32768, 32767).astype("<i2")
         import wave
@@ -396,7 +407,13 @@ class Built:
     heard: list[Word]
 
 
-def timed(words: list[str], seconds: float, air: float = END_AIR) -> list[tuple[str, float, float]]:
+def timed(words: list[str], seconds: float, air: float = END_AIR, pause: tuple[float, float] | None = None) -> list[tuple[str, float, float]]:
+    if pause:  # the words either side share the time out of the pause, so none is timed inside it
+        talk = seconds - air - (pause[1] - pause[0])
+        before = round(len(words) * pause[0] / talk)
+        head = timed(words[:before], pause[0], 0.0)
+        tail = [(w, round(a + pause[1], 3), round(b + pause[1], 3)) for w, a, b in timed(words[before:], seconds - pause[1], air)]
+        return head + tail
     span = (seconds - air) / max(1, len(words))
     return [(w, round(i * span, 3), round((i + 1) * span, 3)) for i, w in enumerate(words)]
 
@@ -447,9 +464,11 @@ def build(case: Case, root: Path) -> Built:
         (project.root / "rules.json").write_text(json.dumps(recipe.rules))
     if recipe.brief:
         (project.root / "brief.md").write_text(recipe.brief)
-    spoken = timed(expected, recipe.seconds, recipe.end_air)
+    spoken = timed(expected, recipe.seconds, recipe.end_air, recipe.pause)
     mapped = [{"text": w, "start": a, "end": b, "segment": f"s{min(2, int(a // third)) + 1}", "kind": "word"} for w, a, b in spoken]
-    return Built(case, project, file, expected, mapped, [Word(text=w, start=a, end=b) for w, a, b in timed(heard, recipe.seconds, recipe.end_air)])
+    heard_words = [Word(text=w, start=a, end=b) for w, a, b in timed(heard, recipe.seconds, recipe.end_air, recipe.pause)]
+    project.save_words("take", heard_words, engine="canary")  # the take is the render itself, so its words keep their times
+    return Built(case, project, file, expected, mapped, heard_words)
 
 
 @contextmanager

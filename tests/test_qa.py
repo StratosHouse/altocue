@@ -1621,7 +1621,53 @@ def test_music_under_voice_reads_what_the_mix_writes(tmp_path):
 
 
 def test_the_sound_gates_run_in_every_normal_qa():
-    assert {"sibilance", "music_under_voice", "jump_cuts", "soft_picture", "short_shots", "ends_cold"} <= set(gates.gate_ids())
+    assert {"sibilance", "music_under_voice", "jump_cuts", "soft_picture", "short_shots", "ends_cold", "stray_sounds"} <= set(gates.gate_ids())
+
+
+HOP = 0.02
+
+
+def sounding(seconds, *spans):
+    """An envelope's speech mask, true over each (start, end) in seconds."""
+    speech = np.zeros(round(seconds / HOP), dtype=bool)
+    for start, end in spans:
+        speech[round(start / HOP) : round(end / HOP)] = True
+    return speech
+
+
+TWO_WORDS = [Word(text="first", start=0.5, end=1.0), Word(text="second", start=2.0, end=2.5)]
+
+
+def test_a_sound_standing_apart_in_a_pause_is_a_stray():
+    speech = sounding(3.0, (0.5, 1.0), (1.4, 1.6), (2.0, 2.5))
+    strays, joined = gates.stray_runs(speech, HOP, TWO_WORDS, 0.0, 3.0)
+    assert strays == [pytest.approx((1.4, 1.6))] and joined == []
+
+
+def test_the_words_own_sound_is_never_a_stray():
+    speech = sounding(3.0, (0.46, 1.2), (1.85, 2.5))  # a word ending late and starting early, as recognisers report them
+    assert gates.stray_runs(speech, HOP, TWO_WORDS, 0.0, 3.0) == ([], [])
+
+
+def test_sound_run_on_past_what_a_recogniser_explains_needs_a_listen():
+    speech = sounding(3.0, (0.5, 1.0), (1.3, 2.5))  # 0.7 s of sound straight into the second word, a throat clear on its front
+    strays, joined = gates.stray_runs(speech, HOP, TWO_WORDS, 0.0, 3.0)
+    assert strays == [] and joined == [pytest.approx((1.3, 1.92))]
+
+
+def test_a_click_shorter_than_three_frames_is_not_read():
+    speech = sounding(3.0, (0.5, 1.0), (1.5, 1.54), (2.0, 2.5))
+    assert gates.stray_runs(speech, HOP, TWO_WORDS, 0.0, 3.0) == ([], [])
+
+
+def test_only_the_kept_stretch_is_read():
+    speech = sounding(3.0, (0.5, 1.0), (1.4, 1.6), (2.0, 2.5))
+    assert gates.stray_runs(speech, HOP, TWO_WORDS, 1.7, 3.0) == ([], [])
+
+
+def test_stray_sounds_waits_for_a_cut():
+    gate = gates.gate_stray_sounds(SimpleNamespace(edl=None, timeline=None))
+    assert gate.skipped and gate.value != gates.NOT_APPLICABLE
 
 
 def brief_context(lengths, timeline=None):

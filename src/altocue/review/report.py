@@ -24,6 +24,7 @@ GATE_ACTIONS = {
     "soft_picture": "Use a sharper source, a wider aspect, or a smaller `[frame] punch_in`, then render again.",
     "short_shots": "Keep the filler or pause beside each brief shot, or remove it in edl.json, then render again.",
     "ends_cold": "Keep a beat of room after the last word, or end on the end card, then render again.",
+    "stray_sounds": "Listen at each time. Split the shot around a cough, sniff or bump in edl.json, or fix the transcript if it was a word, then render again.",
     "loudness": "Re-run `altocue master`.",
     "true_peak": "Re-run `altocue master`, and check the limiter ceiling.",
     "black_frames": "Find the black frames in the render and correct the cut or the layer.",
